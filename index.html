@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marcador de RUN</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Fuentes deportivas */
+        body {
+            font-family: 'Bebas Neue', sans-serif;
+            background-color: #0f172a;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%2394a3b8' fill-opacity='0.1' fill-rule='evenodd'%3E%3Cpath d='M0 60L60 0H0v60zM60 60L0 0h60v60z'/%3E%3C/g%3E%3C/svg%3E");
+            /* Asegurar que el contenido no se "salte" en móvil al cargar */
+            overscroll-behavior: none;
+        }
+        h1, h2, .score {
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            font-variant-numeric: tabular-nums;
+        }
+        #timerDisplay, #periodDisplay, .fault-count {
+            font-family: 'Orbitron', monospace;
+            letter-spacing: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+        #periodDisplay {
+            min-width: 30px;
+            display: inline-block;
+            text-align: center;
+        }
+        .fault-count {
+            min-width: 25px;
+            display: inline-block;
+            text-align: center;
+        }
+
+        [contenteditable]:focus {
+            outline: 2px solid #3b82f6;
+            background-color: #1f2937;
+            border-radius: 8px;
+        }
+        .scoreBtn {
+            transition: transform 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+        }
+        .scoreBtn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        }
+        
+        /* Estilos botones temporizador */
+        #startTimerBtn { background-color: #22c55e; }
+        #startTimerBtn:hover { background-color: #16a34a; }
+        #stopTimerBtn { background-color: #ef4444; }
+        #stopTimerBtn:hover { background-color: #dc2626; }
+        #resetTimerBtn { background-color: #64748b; }
+        #resetTimerBtn:hover { background-color: #475569; }
+        .timer-input {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            /* Móvil: w-14 (56px), text-base. Desktop: w-70px, text-1.25rem */
+            width: 56px; /* w-14 */
+            text-align: center;
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem; /* text-base */
+            padding: 4px;
+        }
+        @media (min-width: 768px) {
+            .timer-input {
+                width: 70px;
+                font-size: 1.25rem;
+            }
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+          -webkit-appearance: none; 
+          margin: 0; 
+        }
+        input[type=number] {
+          -moz-appearance: textfield;
+        }
+        
+        /* Contenedores de equipo (CON CSS VARIABLES) */
+        .team-container {
+            /* --team-gradient-start, --team-gradient-end, --team-border-color se aplican con JS */
+            background: linear-gradient(135deg, var(--team-gradient-start), var(--team-gradient-end));
+            border-color: var(--team-border-color);
+            border-width: 4px;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+            /* Móvil: p-4. Desktop: p-6 (1.5rem) */
+            padding: 1rem; /* p-4 */
+            background-size: cover;
+        }
+        @media (min-width: 768px) {
+            .team-container {
+                padding: 1.5rem; /* p-6 */
+            }
+        }
+        /* Clases base solo para JS, los colores se aplican con style */
+        .team-blue {}
+        .team-red {}
+
+        /* Modales */
+        .modal {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            background-color: #1e293b;
+            border: 2px solid #334155;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        /* Estilos para el modal de Ajustes */
+        .settings-label {
+            display: block;
+            text-align: left;
+            font-family: 'Inter', sans-serif; /* Fuente más legible para labels */
+            font-size: 1rem;
+            font-weight: 500;
+            color: #cbd5e1;
+            margin-bottom: 0.5rem;
+        }
+        .settings-input {
+            width: 100%;
+            background-color: #334155;
+            border: 1px solid #475569;
+            color: #f1f5f9;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            font-size: 1rem;
+        }
+        .settings-color-picker {
+            width: 100%;
+            height: 50px;
+            border: 2px solid #475569;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            padding: 0;
+            background-color: #334155;
+        }
+        /* Estilo para el input de color */
+        input[type="color"] {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 50px;
+            border: none;
+            padding: 0;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+            border-radius: 0.5rem;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 0.5rem;
+        }
+        input[type="color"]::-moz-color-swatch {
+            border: none;
+            border-radius: 0.5rem;
+        }
+
+    </style>
+</head>
+<!-- CAMBIO: Se añadió flex-col para apilar el contenido verticalmente -->
+<body class="text-white min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Contenedor Principal de la App -->
+    <!-- Móvil: p-4. Desktop: p-6 md:p-8 -->
+    <div class="w-full max-w-7xl bg-gray-900 bg-opacity-90 rounded-3xl shadow-2xl p-4 md:p-8 border-4 border-gray-700 relative">
+        
+        <!-- Botón de Ajustes -->
+        <!-- Móvil: h-8 w-8 top-4 right-4. Desktop: h-10 w-10 top-6 right-6 -->
+        <button id="showSettingsModalBtn" class="absolute top-4 right-4 md:top-6 md:right-6 text-gray-400 hover:text-cyan-400 transition-colors z-10">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 md:h-10 md:w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0 3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.096 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        </button>
+
+
+        <!-- Título -->
+        <!-- Móvil: text-4xl mb-4. Desktop: text-6xl mb-6 -->
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-center mb-4 md:mb-6 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 uppercase tracking-wider">
+            Marcador de RUN ⚡
+        </h1>
+
+        <!-- Contenedor Principal (Equipos y Temporizador) -->
+        <!-- Móvil: gap-3. Desktop: gap-4 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 justify-between items-center md:items-stretch gap-3 md:gap-4">
+            
+            <!-- Equipo 1 (Azul por defecto) -->
+            <div id="team1Container" class="team-container team-blue text-center w-full md:order-1 order-2">
+                <!-- Móvil: text-3xl mb-2. Desktop: text-4xl mb-4 -->
+                <h2 id="team1Name" contenteditable="true" class="text-3xl md:text-4xl font-bold mb-2 md:mb-4 cursor-pointer p-2 rounded-lg bg-black bg-opacity-20 hover:bg-opacity-40 transition-colors">
+                    EQUIPO ALPHA 🔵
+                </h2>
+                <!-- Móvil: text-7xl mb-3. Desktop: text-9xl mb-4 -->
+                <div id="team1Score" class="score text-7xl sm:text-8xl md:text-9xl font-bold mb-3 md:mb-4 text-blue-200" style="color: var(--team-text-color, #bfdfff);">
+                    0
+                </div>
+                <!-- Faltas Equipo 1 -->
+                <!-- Móvil: text-xl, gap-2, mb-4. Desktop: text-2xl, gap-4, mb-6 -->
+                <div class="flex justify-center items-center gap-2 mb-4 md:mb-6">
+                    <span class="text-xl md:text-2xl uppercase tracking-wider">Faltas:</span>
+                    <!-- Móvil: text-3xl. Desktop: text-4xl -->
+                    <span id="team1Faults" class="fault-count text-3xl md:text-4xl font-mono text-yellow-300">0</span>
+                    <button class="faultBtn bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-1 px-3 md:py-2 md:px-4 rounded-full text-base md:text-lg shadow-md" data-team="1">
+                        +
+                    </button>
+                    <!-- NUEVO: Botón de reset faltas -->
+                    <button class="resetFaultBtn bg-gray-600 hover:bg-gray-700 text-white font-bold py-1 px-3 md:py-2 md:px-4 rounded-full text-base md:text-lg shadow-md" data-team="1">
+                        🔄
+                    </button>
+                </div>
+                <!-- Botones Puntuación Equipo 1 -->
+                <!-- Móvil: gap-2, text-base, py-3 px-3. Desktop: gap-4, text-xl, py-4 px-5 -->
+                <div class="grid grid-cols-2 gap-2 md:gap-4">
+                    <button class="scoreBtn bg-blue-700 hover:bg-blue-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="1" data-points="1" data-label="Mano" style="background-color: var(--team-button-color, #1d4ed8); color: var(--team-button-text, #ffffff);">
+                        🖐️ Mano (+1)
+                    </button>
+                    <button class="scoreBtn bg-blue-700 hover:bg-blue-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="1" data-points="2" data-label="Pie" style="background-color: var(--team-button-color, #1d4ed8); color: var(--team-button-text, #ffffff);">
+                        🦶 Pie (+2)
+                    </button>
+                    <button class="scoreBtn bg-blue-700 hover:bg-blue-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="1" data-points="3" data-label="Cabeza" style="background-color: var(--team-button-color, #1d4ed8); color: var(--team-button-text, #ffffff);">
+                        👤 Cabeza (+3)
+                    </button>
+                    <button class="scoreBtn bg-blue-700 hover:bg-blue-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="1" data-points="2" data-label="Ensayo" style="background-color: var(--team-button-color, #1d4ed8); color: var(--team-button-text, #ffffff);">
+                        🏉 Ensayo (+2)
+                    </button>
+                    <button class="scoreBtn bg-blue-900 hover:bg-blue-950 text-gray-200 py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md col-span-2" data-team="1" data-points="-1" data-label="Corrección" style="background-color: var(--team-button-dark-color, #1e3a8a); color: var(--team-button-dark-text, #dbeafe);">
+                        ↩️ -1 Punto
+                    </button>
+                </div>
+            </div>
+
+            <!-- Temporizador (Centro) -->
+            <!-- Móvil: p-3. Desktop: p-4 -->
+            <div class="text-center bg-gray-950 p-3 md:p-4 rounded-md border-2 border-gray-700 shadow-inner w-full md:order-2 order-1 flex flex-col justify-center">
+                
+                <!-- Móvil: text-lg, text-xl. Desktop: text-lg, text-2xl -->
+                <div class="text-lg text-cyan-400 mb-2 uppercase tracking-wider">
+                    Período: <span id="periodDisplay" class="text-xl md:text-2xl font-mono">1</span>
+                </div>
+                <div class="flex justify-center items-center gap-2 mb-2">
+                    <input type="number" id="minutesInput" value="10" min="0" max="99" class="timer-input">
+                    <span class="text-xl md:text-2xl font-mono text-gray-400">:</span>
+                    <input type="number" id="secondsInput" value="0" min="0" max="59" class="timer-input">
+                </div>
+                <!-- Móvil: text-4xl mb-1. Desktop: text-5xl mb-2 -->
+                <div id="timerDisplay" class="text-4xl md:text-5xl font-mono font-bold mb-1 md:mb-2 text-green-400">
+                    10:00
+                </div>
+                <!-- Móvil: gap-2 mt-1. Desktop: gap-3 mt-2 -->
+                <div class="flex justify-center flex-wrap gap-2 md:gap-3 mt-1 md:mt-2">
+                    <!-- Móvil: py-2 px-4 text-xl. Desktop: py-3 px-5 text-2xl -->
+                    <button id="startTimerBtn" class="py-2 px-4 text-xl md:py-3 md:px-5 md:text-2xl rounded-md font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg">
+                        ▶️
+                    </button>
+                    <button id="stopTimerBtn" class="py-2 px-4 text-xl md:py-3 md:px-5 md:text-2xl rounded-md font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg">
+                        ⏹️
+                    </button>
+                    <button id="resetTimerBtn" class="py-2 px-4 text-xl md:py-3 md:px-5 md:text-2xl rounded-md font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg">
+                        🔄
+                    </button>
+                </div>
+            </div>
+
+            <!-- Equipo 2 (Rojo por defecto) -->
+            <div id="team2Container" class="team-container team-red text-center w-full md:order-3 order-3">
+                <!-- Móvil: text-3xl mb-2. Desktop: text-4xl mb-4 -->
+                <h2 id="team2Name" contenteditable="true" class="text-3xl md:text-4xl font-bold mb-2 md:mb-4 cursor-pointer p-2 rounded-lg bg-black bg-opacity-20 hover:bg-opacity-40 transition-colors">
+                    EQUIPO BETA 🔴
+                </h2>
+                <!-- Móvil: text-7xl mb-3. Desktop: text-9xl mb-4 -->
+                <div id="team2Score" class="score text-7xl sm:text-8xl md:text-9xl font-bold mb-3 md:mb-4 text-red-200" style="color: var(--team-text-color, #fecaca);">
+                    0
+                </div>
+                <!-- Faltas Equipo 2 -->
+                <!-- Móvil: text-xl, gap-2, mb-4. Desktop: text-2xl, gap-4, mb-6 -->
+                <div class="flex justify-center items-center gap-2 mb-4 md:mb-6">
+                    <span class="text-xl md:text-2xl uppercase tracking-wider">Faltas:</span>
+                    <!-- Móvil: text-3xl. Desktop: text-4xl -->
+                    <span id="team2Faults" class="fault-count text-3xl md:text-4xl font-mono text-yellow-300">0</span>
+                    <button class="faultBtn bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-1 px-3 md:py-2 md:px-4 rounded-full text-base md:text-lg shadow-md" data-team="2">
+                        +
+                    </button>
+                    <!-- NUEVO: Botón de reset faltas -->
+                    <button class="resetFaultBtn bg-gray-600 hover:bg-gray-700 text-white font-bold py-1 px-3 md:py-2 md:px-4 rounded-full text-base md:text-lg shadow-md" data-team="2">
+                        🔄
+                    </button>
+                </div>
+                <!-- Botones Puntuación Equipo 2 -->
+                <!-- Móvil: gap-2, text-base, py-3 px-3. Desktop: gap-4, text-xl, py-4 px-5 -->
+                <div class="grid grid-cols-2 gap-2 md:gap-4">
+                    <button class="scoreBtn bg-red-700 hover:bg-red-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="2" data-points="1" data-label="Mano" style="background-color: var(--team-button-color, #b91c1c); color: var(--team-button-text, #ffffff);">
+                        🖐️ Mano (+1)
+                    </button>
+                    <button class="scoreBtn bg-red-700 hover:bg-red-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="2" data-points="2" data-label="Pie" style="background-color: var(--team-button-color, #b91c1c); color: var(--team-button-text, #ffffff);">
+                        🦶 Pie (+2)
+                    </button>
+                    <button class="scoreBtn bg-red-700 hover:bg-red-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="2" data-points="3" data-label="Cabeza" style="background-color: var(--team-button-color, #b91c1c); color: var(--team-button-text, #ffffff);">
+                        👤 Cabeza (+3)
+                    </button>
+                    <button class="scoreBtn bg-red-700 hover:bg-red-800 text-white py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md" data-team="2" data-points="2" data-label="Ensayo" style="background-color: var(--team-button-color, #b91c1c); color: var(--team-button-text, #ffffff);">
+                        🏉 Ensayo (+2)
+                    </button>
+                    <button class="scoreBtn bg-red-900 hover:bg-red-950 text-gray-200 py-3 px-3 text-base md:py-4 md:px-5 md:text-xl font-semibold transition-all shadow-md col-span-2" data-team="2" data-points="-1" data-label="Corrección" style="background-color: var(--team-button-dark-color, #7f1d1d); color: var(--team-button-dark-text, #fee2e2);">
+                        ↩️ -1 Punto
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controles Globales (Reinicio) -->
+        <!-- Móvil: mt-4, text-lg, py-2 px-6. Desktop: mt-8, text-xl, py-3 px-10 -->
+        <div class="text-center mt-4 md:mt-8 flex justify-center gap-4 flex-wrap">
+            <button id="saveMatchBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold transition-all transform hover:scale-105 active:scale-95 shadow-xl bg-green-600 hover:bg-green-700 text-white rounded-lg">
+                💾 Guardar Partido
+            </button>
+            <button id="showHistoryModalBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold transition-all transform hover:scale-105 active:scale-95 shadow-xl bg-purple-600 hover:bg-purple-700 text-white rounded-lg">
+                🏆 Historial
+            </button>
+            <!-- NUEVO Botón Clasificación -->
+            <button id="showStandingsModalBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold transition-all transform hover:scale-105 active:scale-95 shadow-xl bg-orange-600 hover:bg-orange-700 text-white rounded-lg">
+                📊 Clasificación
+            </button>
+            <button id="showResetModalBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold transition-all transform hover:scale-105 active:scale-95 shadow-xl bg-gray-500 hover:bg-gray-400 text-gray-900 rounded-lg">
+                ♻️ Reiniciar
+            </button>
+            <button id="nextPeriodBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold transition-all transform hover:scale-105 active:scale-95 shadow-xl bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg">
+                ➡️ Sgte. Período
+            </button>
+        </div>
+
+        <!-- Historial de Puntos -->
+        <!-- Móvil: mt-4, h-32. Desktop: mt-8, h-48 -->
+        <div class="mt-4 md:mt-8">
+            <h3 class="text-2xl md:text-3xl font-bold text-center mb-3 md:mb-4 text-gray-300 uppercase tracking-wider">Historial</h3>
+            <div id="historyLog" class="bg-gray-950 border-2 border-gray-700 rounded-lg p-2 md:p-4 h-32 md:h-48 overflow-y-auto shadow-inner">
+                <p class="text-gray-500 text-center">Aún no hay anotaciones.</p>
+            </div>
+        </div>
+
+    </div> <!-- Fin del Contenedor Principal de la App -->
+
+    <!-- NUEVO: Footer -->
+    <footer class="text-center mt-4 md:mt-6 pb-4"> <!-- Añadido pb-4 para dar espacio al final -->
+        <p class="text-gray-500 text-sm" style="font-family: 'Inter', sans-serif; font-weight: 500;">
+            Creador por ogvapps | ogonzalezv01@educarex.es
+        </p>
+    </footer>
+
+
+    <!-- Modal de Confirmación de Reinicio -->
+    <!-- Móvil: text-lg, p-6. Desktop: text-xl, p-8 -->
+    <div id="confirmModal" class="modal fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content w-full max-w-md p-6 md:p-8 rounded-2xl text-center transform scale-95">
+            <h2 class="text-3xl md:text-4xl font-bold mb-4 md:mb-6 text-yellow-300">¡Atención!</h2>
+            <p class="text-lg md:text-xl mb-6 md:mb-8 text-gray-200" style="font-family: 'Inter', sans-serif;">¿Estás seguro de que quieres reiniciar todo? Se borrarán puntuaciones, faltas, el historial y el período.</p>
+            <div class="flex justify-center gap-4 md:gap-6">
+                <button id="confirmResetBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-red-600 hover:bg-red-700 text-white transition-all shadow-lg rounded-lg">
+                    Sí, Reiniciar
+                </button>
+                <button id="cancelResetBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-gray-500 hover:bg-gray-600 text-white transition-all shadow-lg rounded-lg">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Ajustes -->
+    <!-- Móvil: p-6. Desktop: p-8 -->
+    <div id="settingsModal" class="modal fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content w-full max-w-lg p-6 md:p-8 rounded-2xl transform scale-95">
+            <h2 class="text-3xl md:text-4xl font-bold mb-6 md:mb-8 text-center text-cyan-400">Ajustes del Marcador</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <!-- Columna Equipo 1 -->
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-200 mb-4">Equipo 1</h3>
+                    <div class="mb-4">
+                        <label for="settingsTeam1Name" class="settings-label">Nombre</label>
+                        <input type="text" id="settingsTeam1Name" class="settings-input">
+                    </div>
+                    <div>
+                        <label for="settingsTeam1Color" class="settings-label">Color</label>
+                        <input type="color" id="settingsTeam1Color" class="settings-color-picker">
+                    </div>
+                </div>
+                
+                <!-- Columna Equipo 2 -->
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-200 mb-4">Equipo 2</h3>
+                    <div class="mb-4">
+                        <label for="settingsTeam2Name" class="settings-label">Nombre</label>
+                        <input type="text" id="settingsTeam2Name" class="settings-input">
+                    </div>
+                    <div>
+                        <label for="settingsTeam2Color" class="settings-label">Color</label>
+                        <input type="color" id="settingsTeam2Color" class="settings-color-picker">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones del Modal de Ajustes -->
+            <!-- Móvil: gap-4 mt-8. Desktop: gap-6 mt-10 -->
+            <div class="flex justify-center gap-4 md:gap-6 mt-8 md:mt-10">
+                <button id="saveSettingsBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-green-600 hover:bg-green-700 text-white transition-all shadow-lg rounded-lg">
+                    Guardar
+                </button>
+                <button id="cancelSettingsBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-gray-500 hover:bg-gray-600 text-white transition-all shadow-lg rounded-lg">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Historial de Partidos -->
+    <div id="matchHistoryModal" class="modal fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content w-full max-w-2xl p-6 md:p-8 rounded-2xl transform scale-95">
+            <h2 class="text-3xl md:text-4xl font-bold mb-6 md:mb-8 text-center text-purple-400">Historial de Partidos</h2>
+            
+            <div id="matchHistoryListContainer" class="bg-gray-900 border-2 border-gray-700 rounded-lg p-4 h-64 md:h-96 overflow-y-auto shadow-inner">
+                <!-- El contenido se generará con JS -->
+                <p class="text-gray-500 text-center">No hay partidos guardados.</p>
+            </div>
+
+            <!-- Botones del Modal de Historial -->
+            <div class="flex justify-between gap-4 md:gap-6 mt-8">
+                <button id="clearHistoryBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-red-600 hover:bg-red-700 text-white transition-all shadow-lg rounded-lg">
+                    Borrar Historial
+                </button>
+                <button id="closeHistoryModalBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-gray-500 hover:bg-gray-600 text-white transition-all shadow-lg rounded-lg">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NUEVO: Modal de Clasificación -->
+    <div id="standingsModal" class="modal fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content w-full max-w-4xl p-6 md:p-8 rounded-2xl transform scale-95">
+            <h2 class="text-3xl md:text-4xl font-bold mb-6 md:mb-8 text-center text-orange-400">Clasificación General</h2>
+            
+            <div id="standingsTableContainer" class="bg-gray-900 border-2 border-gray-700 rounded-lg h-64 md:h-96 overflow-auto shadow-inner">
+                <!-- La tabla se generará con JS -->
+                <p class="text-gray-500 text-center p-4">No hay datos suficientes para la clasificación.</p>
+            </div>
+
+            <!-- Botones del Modal de Clasificación -->
+            <div class="flex justify-between gap-4 md:gap-6 mt-8">
+                <button id="clearStandingsBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-red-600 hover:bg-red-700 text-white transition-all shadow-lg rounded-lg">
+                    Borrar Todo
+                </button>
+                <button id="closeStandingsModalBtn" class="py-2 px-6 text-lg md:py-3 md:px-10 md:text-xl font-bold bg-gray-500 hover:bg-gray-600 text-white transition-all shadow-lg rounded-lg">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ESTADO DE LA APLICACIÓN ---
+            let team1Score = 0;
+            let team2Score = 0;
+            let team1Faults = 0;
+            let team2Faults = 0;
+            let currentPeriod = 1;
+            let totalSeconds = 600; // 10 minutos por defecto
+            let timerInterval = null;
+            let isTimerRunning = false;
+            let historyLog = [];
+            let audioContext = null;
+            let audioUnlocked = false;
+            // NUEVO: Estado de personalización
+            let team1Color = '#3b82f6'; // Azul por defecto
+            let team2Color = '#ef4444'; // Rojo por defecto
+            // NUEVO: Clave para el historial de partidos
+            const MATCH_HISTORY_KEY = 'runScoreboardMatchHistory';
+
+            // --- ELEMENTOS DEL DOM ---
+            const team1Container = document.getElementById('team1Container');
+            const team2Container = document.getElementById('team2Container');
+            const team1ScoreEl = document.getElementById('team1Score');
+            const team2ScoreEl = document.getElementById('team2Score');
+            const team1NameEl = document.getElementById('team1Name');
+            const team2NameEl = document.getElementById('team2Name');
+            const team1FaultsEl = document.getElementById('team1Faults');
+            const team2FaultsEl = document.getElementById('team2Faults');
+            const periodDisplay = document.getElementById('periodDisplay');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const minutesInput = document.getElementById('minutesInput');
+            const secondsInput = document.getElementById('secondsInput');
+            const startTimerBtn = document.getElementById('startTimerBtn');
+            const stopTimerBtn = document.getElementById('stopTimerBtn');
+            const resetTimerBtn = document.getElementById('resetTimerBtn');
+            const scoreButtons = document.querySelectorAll('.scoreBtn');
+            const faultButtons = document.querySelectorAll('.faultBtn');
+            const resetFaultButtons = document.querySelectorAll('.resetFaultBtn'); // NUEVO
+            const nextPeriodBtn = document.getElementById('nextPeriodBtn');
+            const historyLogEl = document.getElementById('historyLog');
+            
+            // Modal de Reinicio
+            const showResetModalBtn = document.getElementById('showResetModalBtn');
+            const confirmModal = document.getElementById('confirmModal');
+            const confirmResetBtn = document.getElementById('confirmResetBtn');
+            const cancelResetBtn = document.getElementById('cancelResetBtn');
+
+            // NUEVO: Modal de Ajustes
+            const showSettingsModalBtn = document.getElementById('showSettingsModalBtn');
+            const settingsModal = document.getElementById('settingsModal');
+            const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+            const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+            const settingsTeam1Name = document.getElementById('settingsTeam1Name');
+            const settingsTeam1Color = document.getElementById('settingsTeam1Color');
+            const settingsTeam2Name = document.getElementById('settingsTeam2Name');
+            const settingsTeam2Color = document.getElementById('settingsTeam2Color');
+
+            // Elementos del Historial de Partidos
+            const saveMatchBtn = document.getElementById('saveMatchBtn');
+            const showHistoryModalBtn = document.getElementById('showHistoryModalBtn');
+            const matchHistoryModal = document.getElementById('matchHistoryModal');
+            const matchHistoryListContainer = document.getElementById('matchHistoryListContainer');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            const closeHistoryModalBtn = document.getElementById('closeHistoryModalBtn');
+
+            // NUEVO: Elementos de Clasificación
+            const showStandingsModalBtn = document.getElementById('showStandingsModalBtn');
+            const standingsModal = document.getElementById('standingsModal');
+            const standingsTableContainer = document.getElementById('standingsTableContainer');
+            const clearStandingsBtn = document.getElementById('clearStandingsBtn');
+            const closeStandingsModalBtn = document.getElementById('closeStandingsModalBtn');
+
+
+            // --- 1. LÓGICA DE GUARDADO Y CARGA (LocalStorage) ---
+
+            function saveState() {
+                const appState = {
+                    team1Score,
+                    team2Score,
+                    team1Faults,
+                    team2Faults,
+                    currentPeriod,
+                    totalSeconds,
+                    isTimerRunning,
+                    historyLog,
+                    team1Name: team1NameEl.textContent,
+                    team2Name: team2NameEl.textContent,
+                    inputMinutes: minutesInput.value,
+                    inputSeconds: secondsInput.value,
+                    team1Color: team1Color, // Guardar color
+                    team2Color: team2Color  // Guardar color
+                };
+                localStorage.setItem('runScoreboardState', JSON.stringify(appState));
+            }
+
+            function loadState() {
+                const savedState = localStorage.getItem('runScoreboardState');
+                if (savedState) {
+                    const appState = JSON.parse(savedState);
+                    
+                    team1Score = appState.team1Score;
+                    team2Score = appState.team2Score;
+                    team1Faults = appState.team1Faults;
+                    team2Faults = appState.team2Faults;
+                    currentPeriod = appState.currentPeriod;
+                    totalSeconds = appState.totalSeconds;
+                    isTimerRunning = appState.isTimerRunning;
+                    historyLog = appState.historyLog || [];
+                    team1NameEl.textContent = appState.team1Name;
+                    team2NameEl.textContent = appState.team2Name;
+                    minutesInput.value = appState.inputMinutes;
+                    secondsInput.value = appState.inputSeconds;
+                    // Cargar colores o usar defaults
+                    team1Color = appState.team1Color || '#3b82f6';
+                    team2Color = appState.team2Color || '#ef4444';
+
+                    // Actualizar toda la UI
+                    updateScoreboard();
+                    updateFaultsDisplay();
+                    updatePeriodDisplay();
+                    updateTimerDisplay();
+                    updateHistoryDisplay();
+                    // applyTeamColors se llama fuera, al final del script
+
+                    if (isTimerRunning) {
+                        startTimer();
+                    }
+                }
+            }
+
+            // --- 2. LÓGICA DE SONIDO (sin cambios) ---
+            function initAudio() {
+                if (audioContext) return;
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    audioUnlocked = true;
+                } catch (e) { console.error("Web Audio API is not supported"); }
+            }
+            function playSound(type, duration, freq1, freq2 = null) {
+                if (!audioUnlocked) return;
+                try {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    oscillator.type = type;
+                    oscillator.frequency.setValueAtTime(freq1, audioContext.currentTime);
+                    if (freq2) {
+                        oscillator.frequency.exponentialRampToValueAtTime(freq2, audioContext.currentTime + duration);
+                    }
+                    gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + duration);
+                } catch (e) { console.error("Error playing sound:", e); }
+            }
+            function playClick() { playSound('triangle', 0.1, 900); }
+            function playStartBeep() { playSound('sine', 0.1, 520); }
+            function playStopBeep() { playSound('sine', 0.1, 440); }
+            function playBuzzer() { playSound('sawtooth', 1.0, 160, 120); }
+            document.body.addEventListener('click', initAudio, { once: true });
+            document.body.addEventListener('touchstart', initAudio, { once: true });
+
+            // --- 3. LÓGICA DE PUNTUACIÓN Y FALTAS (sin cambios) ---
+            function updateScoreboard() {
+                team1ScoreEl.textContent = team1Score;
+                team2ScoreEl.textContent = team2Score;
+            }
+            function updateFaultsDisplay() {
+                team1FaultsEl.textContent = team1Faults;
+                team2FaultsEl.textContent = team2Faults;
+            }
+            function addScore(team, points, label) {
+                const teamName = team === '1' ? team1NameEl.textContent : team2NameEl.textContent;
+                if (team === '1') {
+                    team1Score += points;
+                    if (team1Score < 0) team1Score = 0;
+                } else {
+                    team2Score += points;
+                    if (team2Score < 0) team2Score = 0;
+                }
+                updateScoreboard();
+                playClick();
+                const time = formatTime(totalSeconds);
+                const pointsStr = points > 0 ? `+${points}` : `${points}`;
+                addHistoryEntry(currentPeriod, time, teamName, `${label} (${pointsStr})`);
+                saveState();
+            }
+
+            function addFault(team) {
+                let penalty = false; // Flag para evitar doble guardado/sonido
+                if (team === '1') {
+                    team1Faults++;
+                    // NUEVO: Lógica de penalización
+                    if (team1Faults > 0 && team1Faults % 5 === 0) {
+                        addScore('1', -1, 'Penalización (5 Faltas)');
+                        penalty = true;
+                    }
+                } else {
+                    team2Faults++;
+                    // NUEVO: Lógica de penalización
+                    if (team2Faults > 0 && team2Faults % 5 === 0) {
+                        addScore('2', -1, 'Penalización (5 Faltas)');
+                        penalty = true;
+                    }
+                }
+                updateFaultsDisplay();
+                
+                // Solo reproducir sonido y guardar si no hubo penalización (addScore ya lo hace)
+                if (!penalty) {
+                    playClick();
+                    saveState();
+                }
+            }
+
+            // NUEVO: Función para resetear faltas
+            function resetFaults(team) {
+                if (team === '1') {
+                    team1Faults = 0;
+                } else {
+                    team2Faults = 0;
+                }
+                updateFaultsDisplay();
+                playClick();
+                saveState();
+            }
+
+            // --- 4. LÓGICA DEL TEMPORIZADOR Y PERÍODOS (sin cambios) ---
+            function formatTime(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = seconds % 60;
+                return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+            }
+            function updateTimerDisplay() {
+                timerDisplay.textContent = formatTime(totalSeconds);
+                if (totalSeconds === 0) {
+                    timerDisplay.classList.remove('text-green-400');
+                    timerDisplay.classList.add('text-red-500');
+                } else {
+                    timerDisplay.classList.add('text-green-400');
+                    timerDisplay.classList.remove('text-red-500');
+                }
+            }
+            function updatePeriodDisplay() {
+                periodDisplay.textContent = currentPeriod;
+            }
+            function setTimerFromInputs() {
+                let minutes = parseInt(minutesInput.value, 10) || 0;
+                let seconds = parseInt(secondsInput.value, 10) || 0;
+                if (minutes < 0) minutes = 0;
+                if (seconds < 0) seconds = 0;
+                if (seconds > 59) seconds = 59;
+                
+                totalSeconds = (minutes * 60) + seconds;
+                updateTimerDisplay();
+                saveState();
+            }
+            function startTimer() {
+                if (isTimerRunning || totalSeconds === 0) return;
+                isTimerRunning = true;
+                playStartBeep();
+                timerInterval = setInterval(() => {
+                    totalSeconds--;
+                    updateTimerDisplay();
+                    if (totalSeconds <= 0) {
+                        stopTimer();
+                        playBuzzer();
+                    }
+                    saveState();
+                }, 1000);
+            }
+            function stopTimer() {
+                if (!isTimerRunning) return;
+                isTimerRunning = false;
+                clearInterval(timerInterval);
+                timerInterval = null;
+                playStopBeep();
+                saveState();
+            }
+            function resetTimer() {
+                stopTimer();
+                setTimerFromInputs();
+            }
+            function goToNextPeriod() {
+                currentPeriod++;
+                updatePeriodDisplay();
+                resetTimer();
+                playStartBeep();
+                addHistoryEntry(null, null, "Sistema", `Inicio del Período ${currentPeriod}`);
+                saveState();
+            }
+
+            // --- 5. LÓGICA DEL HISTORIAL (sin cambios) ---
+            function updateHistoryDisplay() {
+                if (historyLog.length === 0) {
+                    historyLogEl.innerHTML = '<p class="text-gray-500 text-center">Aún no hay anotaciones.</p>';
+                    return;
+                }
+                historyLogEl.innerHTML = historyLog.map(entry => {
+                    let bgColorClass = 'bg-gray-700 bg-opacity-30';
+                    if (entry.team.includes(team1NameEl.textContent)) bgColorClass = 'bg-blue-900 bg-opacity-30';
+                    if (entry.team.includes(team2NameEl.textContent)) bgColorClass = 'bg-red-900 bg-opacity-30';
+                    
+                    return `<p class="font-mono text-sm mb-1 p-2 rounded ${bgColorClass}">
+                        <span class="text-cyan-300">${entry.timeStr}</span>
+                        <span class="text-yellow-300">${entry.team}</span>:
+                        <span class="text-gray-200">${entry.action}</span>
+                    </p>`
+                }).join('');
+                historyLogEl.scrollTop = 0;
+            }
+            function addHistoryEntry(period, time, team, action) {
+                const timeStr = period ? `[P${period} | ${time}]` : `[Sistema]`;
+                const entry = { timeStr, team, action };
+                historyLog.unshift(entry);
+                if (historyLog.length > 20) historyLog.pop();
+                updateHistoryDisplay();
+            }
+
+            // --- 6. LÓGICA DE REINICIO Y MODALES ---
+
+            function resetAll() {
+                stopTimer();
+                team1Score = 0;
+                team2Score = 0;
+                team1Faults = 0;
+                team2Faults = 0;
+                currentPeriod = 1;
+                historyLog = [];
+                team1NameEl.textContent = 'EQUIPO ALPHA 🔵';
+                team2NameEl.textContent = 'EQUIPO BETA 🔴';
+                minutesInput.value = "10";
+                secondsInput.value = "0";
+                
+                // Resetear colores
+                team1Color = '#3b82f6';
+                team2Color = '#ef4444';
+                applyTeamColors(team1Color, team2Color); // Aplicar colores por defecto
+                
+                setTimerFromInputs();
+                updateScoreboard();
+                updateFaultsDisplay();
+                updatePeriodDisplay();
+                updateHistoryDisplay();
+                
+                localStorage.removeItem('runScoreboardState');
+                console.log("Marcador reiniciado.");
+            }
+
+            function showModal(modal) {
+                const content = modal.querySelector('.modal-content');
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }
+
+            function hideModal(modal) {
+                const content = modal.querySelector('.modal-content');
+                content.classList.remove('scale-100');
+                content.classList.add('scale-95');
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            }
+            
+            // --- 7. NUEVA LÓGICA DE AJUSTES Y COLOR ---
+
+            // Función para oscurecer un color (para el gradiente)
+            function darkenColor(hex, percent) {
+                hex = hex.replace(/^#/, '');
+                let r = parseInt(hex.substring(0, 2), 16);
+                let g = parseInt(hex.substring(2, 4), 16);
+                let b = parseInt(hex.substring(4, 6), 16);
+                
+                r = Math.floor(r * (1 - percent / 100));
+                g = Math.floor(g * (1 - percent / 100));
+                b = Math.floor(b * (1 - percent / 100));
+                
+                const toHex = c => ('0' + c.toString(16)).slice(-2);
+                return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+            }
+            
+            // Función para obtener un color de texto (claro/oscuro) basado en el fondo
+            function getTextColor(hex) {
+                hex = hex.replace(/^#/, '');
+                let r = parseInt(hex.substring(0, 2), 16);
+                let g = parseInt(hex.substring(2, 4), 16);
+                let b = parseInt(hex.substring(4, 6), 16);
+                // Fórmula de luminosidad
+                const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                return luminance > 0.5 ? '#000000' : '#FFFFFF';
+            }
+            
+            // Función para obtener una versión más clara/brillante del color
+            function getBrightColor(hex) {
+                 hex = hex.replace(/^#/, '');
+                let r = parseInt(hex.substring(0, 2), 16);
+                let g = parseInt(hex.substring(2, 4), 16);
+                let b = parseInt(hex.substring(4, 6), 16);
+                
+                // --- INICIO DE LA MODIFICACIÓN ---
+                // Comprobar la luminosidad
+                const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                if (luminance < 0.1) {
+                    // Si el color es muy oscuro (casi negro),
+                    // devolver un gris claro para asegurar visibilidad.
+                    return '#CCCCCC';
+                }
+                // --- FIN DE LA MODIFICACIÓN ---
+
+                // Lógica original para otros colores
+                r = Math.min(255, Math.floor(r * 1.5));
+                g = Math.min(255, Math.floor(g * 1.5));
+                b = Math.min(255, Math.floor(b * 1.5));
+                
+                const toHex = c => ('0' + c.toString(16)).slice(-2);
+                return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+            }
+
+            // Aplicar colores a los elementos
+            function applyTeamColors(color1, color2) {
+                // --- Equipo 1 ---
+                const darkColor1 = darkenColor(color1, 30);
+                const textColor1 = getBrightColor(darkColor1); // Un color claro para el score
+                const btnColor1 = darkenColor(color1, 10);
+                const btnDarkColor1 = darkenColor(color1, 30);
+                const btnTextColor1 = getTextColor(btnColor1);
+                
+                team1Container.style.setProperty('--team-gradient-start', darkColor1);
+                team1Container.style.setProperty('--team-gradient-end', color1);
+                team1Container.style.setProperty('--team-border-color', color1);
+                team1Container.style.setProperty('--team-text-color', textColor1);
+                team1Container.style.setProperty('--team-button-color', btnColor1);
+                team1Container.style.setProperty('--team-button-dark-color', btnDarkColor1);
+                team1Container.style.setProperty('--team-button-text', btnTextColor1);
+                team1Container.style.setProperty('--team-button-dark-text', getTextColor(btnDarkColor1));
+                
+                // --- Equipo 2 ---
+                const darkColor2 = darkenColor(color2, 30);
+                const textColor2 = getBrightColor(darkColor2);
+                const btnColor2 = darkenColor(color2, 10);
+                const btnDarkColor2 = darkenColor(color2, 30);
+                const btnTextColor2 = getTextColor(btnColor2);
+
+                team2Container.style.setProperty('--team-gradient-start', darkColor2);
+                team2Container.style.setProperty('--team-gradient-end', color2);
+                team2Container.style.setProperty('--team-border-color', color2);
+                team2Container.style.setProperty('--team-text-color', textColor2);
+                team2Container.style.setProperty('--team-button-color', btnColor2);
+                team2Container.style.setProperty('--team-button-dark-color', btnDarkColor2);
+                team2Container.style.setProperty('--team-button-text', btnTextColor2);
+                team2Container.style.setProperty('--team-button-dark-text', getTextColor(btnDarkColor2));
+            }
+            
+            function showSettings() {
+                // Cargar valores actuales en el modal
+                settingsTeam1Name.value = team1NameEl.textContent;
+                settingsTeam1Color.value = team1Color;
+                settingsTeam2Name.value = team2NameEl.textContent;
+                settingsTeam2Color.value = team2Color;
+                showModal(settingsModal);
+            }
+            
+            function saveSettings() {
+                // Guardar nombres
+                team1NameEl.textContent = settingsTeam1Name.value;
+                team2NameEl.textContent = settingsTeam2Name.value;
+                
+                // Guardar colores
+                team1Color = settingsTeam1Color.value;
+                team2Color = settingsTeam2Color.value;
+                
+                // Aplicar
+                applyTeamColors(team1Color, team2Color);
+                
+                // Guardar estado y cerrar
+                saveState();
+                hideModal(settingsModal);
+                
+                // Actualizar historial por si los nombres cambiaron
+                updateHistoryDisplay();
+            }
+
+
+            // --- 8. LÓGICA DE HISTORIAL DE PARTIDOS ---
+            function loadMatchHistory() {
+                const historyJSON = localStorage.getItem(MATCH_HISTORY_KEY);
+                return historyJSON ? JSON.parse(historyJSON) : [];
+            }
+
+            function saveMatchHistory(history) {
+                localStorage.setItem(MATCH_HISTORY_KEY, JSON.stringify(history));
+            }
+
+            function saveCurrentMatch() {
+                const matchHistory = loadMatchHistory();
+                
+                const matchData = {
+                    id: new Date().toISOString(),
+                    date: new Date().toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    team1Name: team1NameEl.textContent,
+                    team1Score: team1Score,
+                    team1Color: team1Color,
+                    team2Name: team2NameEl.textContent,
+                    team2Score: team2Score,
+                    team2Color: team2Color
+                };
+
+                matchHistory.unshift(matchData); // Añadir al principio
+                saveMatchHistory(matchHistory);
+
+                // Feedback visual
+                const originalText = saveMatchBtn.innerHTML;
+                saveMatchBtn.innerHTML = '¡Guardado! ✅';
+                saveMatchBtn.disabled = true;
+                setTimeout(() => {
+                    saveMatchBtn.innerHTML = originalText;
+                    saveMatchBtn.disabled = false;
+                }, 2000);
+            }
+
+            function showMatchHistory() {
+                const matchHistory = loadMatchHistory();
+                if (matchHistory.length === 0) {
+                    matchHistoryListContainer.innerHTML = '<p class="text-gray-500 text-center">No hay partidos guardados.</p>';
+                } else {
+                    matchHistoryListContainer.innerHTML = matchHistory.map(match => `
+                        <div class="bg-gray-800 p-4 rounded-lg mb-3 shadow-md border-l-4" style="border-left-color: ${match.team1Score > match.team2Score ? match.team1Color : (match.team2Score > match.team1Score ? match.team2Color : '#6b7280')};">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-mono text-gray-400">${match.date}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xl font-bold truncate" style="color: ${match.team1Color};">${match.team1Name}</span>
+                                <span class="text-3xl font-bold mx-4" style="color: ${match.team1Color};">${match.team1Score}</span>
+                            </div>
+                            <div class="flex items-center justify-between mt-1">
+                                <span class="text-xl font-bold truncate" style="color: ${match.team2Color};">${match.team2Name}</span>
+                                <span class="text-3xl font-bold mx-4" style="color: ${match.team2Color};">${match.team2Score}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                showModal(matchHistoryModal);
+            }
+
+            function clearMatchHistory() {
+                localStorage.removeItem(MATCH_HISTORY_KEY);
+                showMatchHistory(); // Refrescar la lista (ahora vacía)
+                showStandings(); // NUEVO: Refrescar también la clasificación
+            }
+
+
+            // --- 9. NUEVA LÓGICA DE CLASIFICACIÓN ---
+            function showStandings() {
+                const matchHistory = loadMatchHistory();
+                if (matchHistory.length === 0) {
+                    standingsTableContainer.innerHTML = '<p class="text-gray-500 text-center p-4">No hay partidos guardados para generar una clasificación.</p>';
+                    showModal(standingsModal);
+                    return;
+                }
+
+                const teamsData = {};
+
+                // Helper para inicializar un equipo si no existe
+                const initializeTeamData = (teamName, teamColor) => {
+                    if (!teamsData[teamName]) {
+                        teamsData[teamName] = {
+                            name: teamName,
+                            color: teamColor,
+                            pj: 0, // Partidos Jugados
+                            v: 0,  // Victorias
+                            e: 0,  // Empates
+                            d: 0,  // Derrotas
+                            pf: 0, // Puntos a Favor
+                            pc: 0, // Puntos en Contra
+                            dif: 0, // Diferencia
+                            pts: 0  // Puntos Clasificación
+                        };
+                    }
+                };
+
+                // Procesar cada partido
+                matchHistory.forEach(match => {
+                    const name1 = match.team1Name;
+                    const name2 = match.team2Name;
+                    const score1 = match.team1Score;
+                    const score2 = match.team2Score;
+                    const color1 = match.team1Color;
+                    const color2 = match.team2Color;
+
+                    initializeTeamData(name1, color1);
+                    initializeTeamData(name2, color2);
+
+                    // Actualizar stats para ambos equipos
+                    teamsData[name1].pj++;
+                    teamsData[name2].pj++;
+                    teamsData[name1].pf += score1;
+                    teamsData[name1].pc += score2;
+                    teamsData[name2].pf += score2;
+                    teamsData[name2].pc += score1;
+                    teamsData[name1].dif = teamsData[name1].pf - teamsData[name1].pc;
+                    teamsData[name2].dif = teamsData[name2].pf - teamsData[name2].pc;
+
+                    // Asignar puntos de clasificación
+                    if (score1 > score2) { // Gana Equipo 1
+                        teamsData[name1].v++;
+                        teamsData[name1].pts += 3;
+                        teamsData[name2].d++;
+                    } else if (score2 > score1) { // Gana Equipo 2
+                        teamsData[name2].v++;
+                        teamsData[name2].pts += 3;
+                        teamsData[name1].d++;
+                    } else { // Empate
+                        teamsData[name1].e++;
+                        teamsData[name1].pts += 1;
+                        teamsData[name2].e++;
+                        teamsData[name2].pts += 1;
+                    }
+                });
+
+                // Convertir objeto a array y ordenar
+                const standingsArray = Object.values(teamsData);
+                standingsArray.sort((a, b) => {
+                    if (a.pts !== b.pts) {
+                        return b.pts - a.pts; // Ordenar por Puntos (desc)
+                    }
+                    return b.dif - a.dif; // Si hay empate, ordenar por Diferencia (desc)
+                });
+
+                // Generar HTML de la tabla
+                let tableHTML = `
+                    <table class="w-full text-left text-sm md:text-base" style="font-family: 'Inter', sans-serif;">
+                        <thead class="bg-gray-700 text-gray-300 uppercase sticky top-0">
+                            <tr>
+                                <th class="p-2 md:p-3">#</th>
+                                <th class="p-2 md:p-3">Equipo</th>
+                                <th class="p-2 md:p-3 text-center">PJ</th>
+                                <th class="p-2 md:p-3 text-center">V</th>
+                                <th class="p-2 md:p-3 text-center">E</th>
+                                <th class="p-2 md:p-3 text-center">D</th>
+                                <th class="p-2 md:p-3 text-center">PF</th>
+                                <th class="p-2 md:p-3 text-center">PC</th>
+                                <th class="p-2 md:p-3 text-center">DIF</th>
+                                <th class="p-2 md:p-3 text-center">PTS</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-gray-200">
+                `;
+
+                standingsArray.forEach((team, index) => {
+                    tableHTML += `
+                        <tr class="border-b border-gray-700 hover:bg-gray-800">
+                            <td class="p-2 md:p-3 font-bold">${index + 1}</td>
+                            <td class="p-2 md:p-3 font-bold truncate" style="color: ${team.color};">${team.name}</td>
+                            <td class="p-2 md:p-3 text-center">${team.pj}</td>
+                            <td class="p-2 md:p-3 text-center">${team.v}</td>
+                            <td class="p-2 md:p-3 text-center">${team.e}</td>
+                            <td class="p-2 md:p-3 text-center">${team.d}</td>
+                            <td class="p-2 md:p-3 text-center">${team.pf}</td>
+                            <td class="p-2 md:p-3 text-center">${team.pc}</td>
+                            <td class="p-2 md:p-3 text-center font-bold">${team.dif > 0 ? '+' : ''}${team.dif}</td>
+                            <td class="p-2 md:p-3 text-center font-bold text-lg">${team.pts}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML += `
+                        </tbody>
+                    </table>
+                `;
+
+                standingsTableContainer.innerHTML = tableHTML;
+                showModal(standingsModal);
+            }
+
+
+            // --- 10. EVENT LISTENERS ---
+
+            // Puntuación
+            scoreButtons.forEach(button => button.addEventListener('click', () => {
+                const team = button.dataset.team;
+                const points = parseInt(button.dataset.points, 10);
+                const label = button.dataset.label;
+                addScore(team, points, label);
+            }));
+
+            // Faltas
+            faultButtons.forEach(button => button.addEventListener('click', () => {
+                const team = button.dataset.team;
+                addFault(team);
+            }));
+
+            // NUEVO: Listeners para resetear faltas
+            resetFaultButtons.forEach(button => button.addEventListener('click', () => {
+                const team = button.dataset.team;
+                resetFaults(team);
+            }));
+
+            // Temporizador
+            startTimerBtn.addEventListener('click', startTimer);
+            stopTimerBtn.addEventListener('click', stopTimer);
+            resetTimerBtn.addEventListener('click', resetTimer);
+            minutesInput.addEventListener('change', setTimerFromInputs);
+            secondsInput.addEventListener('change', setTimerFromInputs);
+
+            // Período
+            nextPeriodBtn.addEventListener('click', goToNextPeriod);
+            
+            // Nombres de Equipo (Guardar al editar)
+            team1NameEl.addEventListener('blur', saveState);
+            team2NameEl.addEventListener('blur', saveState);
+
+            // Modal de Reinicio
+            showResetModalBtn.addEventListener('click', () => showModal(confirmModal));
+            cancelResetBtn.addEventListener('click', () => hideModal(confirmModal));
+            confirmResetBtn.addEventListener('click', () => {
+                resetAll();
+                hideModal(confirmModal);
+            });
+            
+            // Modal de Ajustes
+            showSettingsModalBtn.addEventListener('click', showSettings);
+            cancelSettingsBtn.addEventListener('click', () => hideModal(settingsModal));
+            saveSettingsBtn.addEventListener('click', saveSettings);
+
+            // Listeners de Historial de Partidos
+            saveMatchBtn.addEventListener('click', saveCurrentMatch);
+            showHistoryModalBtn.addEventListener('click', showMatchHistory);
+            closeHistoryModalBtn.addEventListener('click', () => hideModal(matchHistoryModal));
+            clearHistoryBtn.addEventListener('click', clearMatchHistory);
+
+            // NUEVO: Listeners de Clasificación
+            showStandingsModalBtn.addEventListener('click', showStandings);
+            closeStandingsModalBtn.addEventListener('click', () => hideModal(standingsModal));
+            clearStandingsBtn.addEventListener('click', clearMatchHistory);
+
+
+            // --- 11. INICIALIZACIÓN ---
+            loadState(); // Cargar estado guardado al iniciar
+            applyTeamColors(team1Color, team2Color); // Aplicar colores (cargados o por defecto)
+        });
+    </script>
+</body>
+</html>
